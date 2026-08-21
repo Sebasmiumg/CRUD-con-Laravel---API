@@ -87,6 +87,15 @@ class PrintJobApiTest extends TestCase
             ->assertJsonPath('meta.total', 1);
     }
 
+    public function test_factory_creates_valid_mongodb_documents(): void
+    {
+        $jobs = PrintJob::factory()->count(3)->create();
+
+        $this->assertCount(3, $jobs);
+        $this->assertSame(3, PrintJob::query()->count());
+        $this->assertContains($jobs->first()->material, ['pla', 'abs', 'petg', 'tpu', 'resin']);
+    }
+
     public function test_it_updates_lifecycle_dates_and_deletes_a_print_job(): void
     {
         $printJob = PrintJob::create([

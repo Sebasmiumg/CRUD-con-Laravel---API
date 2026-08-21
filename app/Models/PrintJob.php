@@ -2,10 +2,15 @@
 
 namespace App\Models;
 
+use Database\Factories\PrintJobFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use MongoDB\Laravel\Eloquent\Model;
 
 class PrintJob extends Model
 {
+    /** @use HasFactory<PrintJobFactory> */
+    use HasFactory;
+
     protected $connection = 'mongodb';
 
     protected $collection = 'print_jobs';
