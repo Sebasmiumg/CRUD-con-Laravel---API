@@ -1,0 +1,116 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\PrintJob;
+use Tests\TestCase;
+
+class PrintJobApiTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        PrintJob::query()->delete();
+    }
+
+    protected function tearDown(): void
+    {
+        PrintJob::query()->delete();
+
+        parent::tearDown();
+    }
+
+    public function test_it_creates_and_shows_a_print_job(): void
+    {
+        $response = $this->postJson('/api/v1/print-jobs', [
+            'name' => 'Engranaje principal',
+            'description' => 'Pieza de reemplazo para el prototipo.',
+            'model_filename' => 'engranaje.stl',
+            'material' => 'pla',
+            'color' => 'negro',
+            'quantity' => 2,
+            'priority' => 'high',
+            'estimated_minutes' => 180,
+        ]);
+
+        $response
+            ->assertCreated()
+            ->assertJsonPath('data.name', 'Engranaje principal')
+            ->assertJsonPath('data.status', 'pending')
+            ->assertJsonPath('data.quantity', 2);
+
+        $id = $response->json('data.id');
+
+        $this->getJson("/api/v1/print-jobs/{$id}")
+            ->assertOk()
+            ->assertJsonPath('data.id', $id)
+            ->assertJsonPath('data.material', 'pla');
+    }
+
+    public function test_it_validates_creation_data(): void
+    {
+        $this->postJson('/api/v1/print-jobs', [
+            'name' => '',
+            'model_filename' => 'documento.pdf',
+            'material' => 'wood',
+            'quantity' => 0,
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors([
+                'name',
+                'model_filename',
+                'material',
+                'quantity',
+            ]);
+    }
+
+    public function test_it_filters_and_paginates_print_jobs(): void
+    {
+        PrintJob::create([
+            'name' => 'Soporte PLA',
+            'model_filename' => 'soporte.stl',
+            'material' => 'pla',
+            'status' => 'pending',
+        ]);
+
+        PrintJob::create([
+            'name' => 'Carcasa de resina',
+            'model_filename' => 'carcasa.3mf',
+            'material' => 'resin',
+            'status' => 'completed',
+        ]);
+
+        $this->getJson('/api/v1/print-jobs?status=pending&material=pla&search=Soporte&per_page=10')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.name', 'Soporte PLA')
+            ->assertJsonPath('meta.total', 1);
+    }
+
+    public function test_it_updates_lifecycle_dates_and_deletes_a_print_job(): void
+    {
+        $printJob = PrintJob::create([
+            'name' => 'Hélice',
+            'model_filename' => 'helice.obj',
+            'material' => 'petg',
+        ]);
+
+        $this->patchJson("/api/v1/print-jobs/{$printJob->id}", [
+            'status' => 'printing',
+        ])->assertOk()
+            ->assertJsonPath('data.status', 'printing')
+            ->assertJsonPath('data.started_at', fn ($value): bool => is_string($value));
+
+        $this->patchJson("/api/v1/print-jobs/{$printJob->id}", [
+            'status' => 'completed',
+        ])->assertOk()
+            ->assertJsonPath('data.status', 'completed')
+            ->assertJsonPath('data.completed_at', fn ($value): bool => is_string($value));
+
+        $this->deleteJson("/api/v1/print-jobs/{$printJob->id}")
+            ->assertNoContent();
+
+        $this->getJson("/api/v1/print-jobs/{$printJob->id}")
+            ->assertNotFound();
+    }
+}
