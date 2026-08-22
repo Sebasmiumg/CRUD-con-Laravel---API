@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\PrintJob;
+use App\Models\User;
+use Laravel\Passport\Passport;
 use Tests\TestCase;
 
 class PrintJobApiTest extends TestCase
@@ -21,8 +23,16 @@ class PrintJobApiTest extends TestCase
         parent::tearDown();
     }
 
+    public function test_it_rejects_unauthenticated_requests(): void
+    {
+        $this->getJson('/api/v1/print-jobs')->assertUnauthorized();
+        $this->postJson('/api/v1/print-jobs', [])->assertUnauthorized();
+    }
+
     public function test_it_creates_and_shows_a_print_job(): void
     {
+        Passport::actingAs(User::factory()->make());
+
         $response = $this->postJson('/api/v1/print-jobs', [
             'name' => 'Engranaje principal',
             'description' => 'Pieza de reemplazo para el prototipo.',
@@ -50,6 +60,8 @@ class PrintJobApiTest extends TestCase
 
     public function test_it_validates_creation_data(): void
     {
+        Passport::actingAs(User::factory()->make());
+
         $this->postJson('/api/v1/print-jobs', [
             'name' => '',
             'model_filename' => 'documento.pdf',
@@ -66,6 +78,8 @@ class PrintJobApiTest extends TestCase
 
     public function test_it_filters_and_paginates_print_jobs(): void
     {
+        Passport::actingAs(User::factory()->make());
+
         PrintJob::create([
             'name' => 'Soporte PLA',
             'model_filename' => 'soporte.stl',
@@ -98,6 +112,8 @@ class PrintJobApiTest extends TestCase
 
     public function test_it_updates_lifecycle_dates_and_deletes_a_print_job(): void
     {
+        Passport::actingAs(User::factory()->make());
+
         $printJob = PrintJob::create([
             'name' => 'Hélice',
             'model_filename' => 'helice.obj',

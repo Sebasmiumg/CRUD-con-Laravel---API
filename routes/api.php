@@ -22,4 +22,4 @@ Route::get('/v1/health', function () {
     }
 });
 
-Route::apiResource('/v1/print-jobs', PrintJobController::class);
+Route::middleware('auth:api')->apiResource('/v1/print-jobs', PrintJobController::class);
