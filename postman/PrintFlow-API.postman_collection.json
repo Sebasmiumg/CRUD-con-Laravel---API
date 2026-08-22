@@ -1,0 +1,225 @@
+{
+  "info": {
+    "name": "PrintFlow API",
+    "description": "Coleccion de pruebas para la API REST de trabajos de impresion 3D (PrintFlow), desarrollada con Laravel y MongoDB.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8000/api/v1" },
+    { "key": "printJobId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": { "raw": "{{baseUrl}}/health", "host": ["{{baseUrl}}"], "path": ["health"] }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Database is connected', function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.status).to.eql('ok');",
+              "    pm.expect(body.database).to.eql('connected');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Print Jobs - Create",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Engranaje principal\",\n  \"description\": \"Pieza de reemplazo para el prototipo\",\n  \"model_filename\": \"engranaje.stl\",\n  \"material\": \"pla\",\n  \"color\": \"negro\",\n  \"quantity\": 2,\n  \"priority\": \"high\",\n  \"estimated_minutes\": 180\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/print-jobs", "host": ["{{baseUrl}}"], "path": ["print-jobs"] }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 201', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "pm.test('Response has created job with pending status', function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.data.name).to.eql('Engranaje principal');",
+              "    pm.expect(body.data.status).to.eql('pending');",
+              "    pm.collectionVariables.set('printJobId', body.data.id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Print Jobs - List (with filters)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": {
+          "raw": "{{baseUrl}}/print-jobs?material=pla&per_page=5&sort=created_at&direction=desc",
+          "host": ["{{baseUrl}}"],
+          "path": ["print-jobs"],
+          "query": [
+            { "key": "material", "value": "pla" },
+            { "key": "per_page", "value": "5" },
+            { "key": "sort", "value": "created_at" },
+            { "key": "direction", "value": "desc" }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Response is paginated', function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body).to.have.property('data');",
+              "    pm.expect(body).to.have.property('meta');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Print Jobs - Show",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": {
+          "raw": "{{baseUrl}}/print-jobs/{{printJobId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["print-jobs", "{{printJobId}}"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Returned job matches id', function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.data.id).to.eql(pm.collectionVariables.get('printJobId'));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Print Jobs - Update (set printing)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"printing\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/print-jobs/{{printJobId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["print-jobs", "{{printJobId}}"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Status updated and started_at set', function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.data.status).to.eql('printing');",
+              "    pm.expect(body.data.started_at).to.not.be.null;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Print Jobs - Delete",
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": {
+          "raw": "{{baseUrl}}/print-jobs/{{printJobId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["print-jobs", "{{printJobId}}"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 204', function () {",
+              "    pm.response.to.have.status(204);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Print Jobs - Show After Delete (404)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": {
+          "raw": "{{baseUrl}}/print-jobs/{{printJobId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["print-jobs", "{{printJobId}}"]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 404 after deletion', function () {",
+              "    pm.response.to.have.status(404);",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
