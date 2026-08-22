@@ -24,12 +24,9 @@ class OAuthAuthenticationTest extends TestCase
     {
         parent::setUp();
 
-        config(['database.connections.sqlite.database' => ':memory:']);
-        DB::purge('sqlite');
-
         foreach (glob(database_path('migrations/2026_08_22_*.php')) as $migration) {
             Artisan::call('migrate', [
-                '--database' => 'sqlite',
+                '--database' => 'mysql',
                 '--path' => $migration,
                 '--realpath' => true,
                 '--force' => true,
@@ -52,7 +49,10 @@ class OAuthAuthenticationTest extends TestCase
     protected function tearDown(): void
     {
         PrintJob::query()->delete();
-        DB::disconnect('sqlite');
+
+        foreach (['oauth_access_tokens', 'oauth_refresh_tokens', 'oauth_auth_codes', 'oauth_clients', 'users'] as $table) {
+            DB::connection('mysql')->table($table)->delete();
+        }
 
         foreach (glob($this->keyDirectory.'/*') as $file) {
             unlink($file);

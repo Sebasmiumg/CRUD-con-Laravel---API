@@ -6,5 +6,5 @@ use Laravel\Passport\RefreshToken as PassportRefreshToken;
 
 class RefreshToken extends PassportRefreshToken
 {
-    protected $connection = 'sqlite';
+    protected $connection = 'mysql';
 }

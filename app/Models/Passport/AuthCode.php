@@ -6,5 +6,5 @@ use Laravel\Passport\AuthCode as PassportAuthCode;
 
 class AuthCode extends PassportAuthCode
 {
-    protected $connection = 'sqlite';
+    protected $connection = 'mysql';
 }

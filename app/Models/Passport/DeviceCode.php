@@ -6,5 +6,5 @@ use Laravel\Passport\DeviceCode as PassportDeviceCode;
 
 class DeviceCode extends PassportDeviceCode
 {
-    protected $connection = 'sqlite';
+    protected $connection = 'mysql';
 }

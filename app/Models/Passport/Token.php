@@ -6,5 +6,5 @@ use Laravel\Passport\Token as PassportToken;
 
 class Token extends PassportToken
 {
-    protected $connection = 'sqlite';
+    protected $connection = 'mysql';
 }
