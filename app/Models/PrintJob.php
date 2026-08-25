@@ -29,6 +29,8 @@ class PrintJob extends Model
         'started_at',
         'completed_at',
         'notes',
+        'created_by',
+        'updated_by',
     ];
 
     protected $attributes = [

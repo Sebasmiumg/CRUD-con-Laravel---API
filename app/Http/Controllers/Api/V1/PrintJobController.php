@@ -46,6 +46,8 @@ class PrintJobController extends Controller
     public function store(StorePrintJobRequest $request): PrintJobResource
     {
         $data = $this->applyLifecycleDates($request->validated());
+        $data['created_by'] = $request->user()?->getAuthIdentifier();
+        $data['updated_by'] = $data['created_by'];
         $printJob = PrintJob::create($data);
 
         return new PrintJobResource($printJob);
@@ -59,6 +61,7 @@ class PrintJobController extends Controller
     public function update(UpdatePrintJobRequest $request, PrintJob $printJob): PrintJobResource
     {
         $data = $this->applyLifecycleDates($request->validated(), $printJob);
+        $data['updated_by'] = $request->user()?->getAuthIdentifier();
         $printJob->update($data);
 
         return new PrintJobResource($printJob->refresh());

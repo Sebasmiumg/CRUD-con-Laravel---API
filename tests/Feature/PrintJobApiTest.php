@@ -35,7 +35,7 @@ class PrintJobApiTest extends TestCase
 
     public function test_it_creates_and_shows_a_print_job(): void
     {
-        Passport::actingAs(User::factory()->make());
+        Passport::actingAs(User::factory()->make(['id' => 501]));
 
         $response = $this->postJson('/api/v1/print-jobs', [
             'name' => 'Engranaje principal',
@@ -52,7 +52,9 @@ class PrintJobApiTest extends TestCase
             ->assertCreated()
             ->assertJsonPath('data.name', 'Engranaje principal')
             ->assertJsonPath('data.status', 'pending')
-            ->assertJsonPath('data.quantity', 2);
+            ->assertJsonPath('data.quantity', 2)
+            ->assertJsonPath('data.created_by', 501)
+            ->assertJsonPath('data.updated_by', 501);
 
         $id = $response->json('data.id');
 
@@ -116,7 +118,7 @@ class PrintJobApiTest extends TestCase
 
     public function test_it_updates_lifecycle_dates_and_deletes_a_print_job(): void
     {
-        Passport::actingAs(User::factory()->make());
+        Passport::actingAs(User::factory()->make(['id' => 502]));
 
         $printJob = PrintJob::create([
             'name' => 'Hélice',
@@ -128,6 +130,7 @@ class PrintJobApiTest extends TestCase
             'status' => 'printing',
         ])->assertOk()
             ->assertJsonPath('data.status', 'printing')
+            ->assertJsonPath('data.updated_by', 502)
             ->assertJsonPath('data.started_at', fn ($value): bool => is_string($value));
 
         $this->patchJson("/api/v1/print-jobs/{$printJob->id}", [
