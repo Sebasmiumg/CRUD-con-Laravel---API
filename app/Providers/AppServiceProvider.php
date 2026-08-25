@@ -40,5 +40,11 @@ class AppServiceProvider extends ServiceProvider
         Passport::enablePasswordGrant();
         Passport::tokensExpireIn(now()->addMinutes(config('printflow.passport.token_ttl')));
         Passport::refreshTokensExpireIn(now()->addMinutes(config('printflow.passport.refresh_token_ttl')));
+
+        Passport::tokensCan([
+            'print-jobs:read' => 'Ver trabajos de impresión',
+            'print-jobs:write' => 'Crear, actualizar y eliminar trabajos de impresión',
+        ]);
+        Passport::defaultScopes(['print-jobs:read', 'print-jobs:write']);
     }
 }

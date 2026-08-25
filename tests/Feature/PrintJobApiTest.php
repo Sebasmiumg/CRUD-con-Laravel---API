@@ -33,9 +33,17 @@ class PrintJobApiTest extends TestCase
         $this->deleteJson('/api/v1/print-jobs/not-found')->assertUnauthorized();
     }
 
+    public function test_it_rejects_write_actions_for_a_read_only_scope(): void
+    {
+        Passport::actingAs(User::factory()->make(), ['print-jobs:read']);
+
+        $this->getJson('/api/v1/print-jobs')->assertOk();
+        $this->postJson('/api/v1/print-jobs', [])->assertForbidden();
+    }
+
     public function test_it_creates_and_shows_a_print_job(): void
     {
-        Passport::actingAs(User::factory()->make(['id' => 501]));
+        Passport::actingAs(User::factory()->make(['id' => 501]), ['print-jobs:read', 'print-jobs:write']);
 
         $response = $this->postJson('/api/v1/print-jobs', [
             'name' => 'Engranaje principal',
@@ -66,7 +74,7 @@ class PrintJobApiTest extends TestCase
 
     public function test_it_validates_creation_data(): void
     {
-        Passport::actingAs(User::factory()->make());
+        Passport::actingAs(User::factory()->make(), ['print-jobs:read', 'print-jobs:write']);
 
         $this->postJson('/api/v1/print-jobs', [
             'name' => '',
@@ -84,7 +92,7 @@ class PrintJobApiTest extends TestCase
 
     public function test_it_filters_and_paginates_print_jobs(): void
     {
-        Passport::actingAs(User::factory()->make());
+        Passport::actingAs(User::factory()->make(), ['print-jobs:read', 'print-jobs:write']);
 
         PrintJob::create([
             'name' => 'Soporte PLA',
@@ -118,7 +126,7 @@ class PrintJobApiTest extends TestCase
 
     public function test_it_updates_lifecycle_dates_and_deletes_a_print_job(): void
     {
-        Passport::actingAs(User::factory()->make(['id' => 502]));
+        Passport::actingAs(User::factory()->make(['id' => 502]), ['print-jobs:read', 'print-jobs:write']);
 
         $printJob = PrintJob::create([
             'name' => 'Hélice',
