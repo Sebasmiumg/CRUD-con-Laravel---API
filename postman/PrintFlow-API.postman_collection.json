@@ -1,8 +1,14 @@
 {
   "info": {
     "name": "PrintFlow API",
-    "description": "Coleccion de pruebas para la API REST de trabajos de impresion 3D (PrintFlow), desarrollada con Laravel y MongoDB.",
+    "description": "Coleccion de pruebas para la API REST de trabajos de impresion 3D (PrintFlow), desarrollada con Laravel, MongoDB y Laravel Passport (OAuth2).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{accessToken}}", "type": "string" }
+    ]
   },
   "variable": [
     { "key": "baseUrl", "value": "http://127.0.0.1:8000/api/v1" },
@@ -10,7 +16,43 @@
   ],
   "item": [
     {
+      "name": "Auth - Obtener Token (Password Grant)",
+      "auth": { "type": "noauth" },
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"grant_type\": \"password\",\n  \"client_id\": \"{{clientId}}\",\n  \"client_secret\": \"{{clientSecret}}\",\n  \"username\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+        },
+        "url": { "raw": "{{oauthBaseUrl}}/oauth/token", "host": ["{{oauthBaseUrl}}"], "path": ["oauth", "token"] }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Response contains an access token', function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body).to.have.property('access_token');",
+              "    pm.environment.set('accessToken', body.access_token);",
+              "    pm.environment.set('refreshToken', body.refresh_token);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "Health Check",
+      "auth": { "type": "noauth" },
       "request": {
         "method": "GET",
         "header": [{ "key": "Accept", "value": "application/json" }],
@@ -215,6 +257,28 @@
             "exec": [
               "pm.test('Status code is 404 after deletion', function () {",
               "    pm.response.to.have.status(404);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Print Jobs - Create Sin Token (401)",
+      "auth": { "type": "noauth" },
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": { "raw": "{{baseUrl}}/print-jobs", "host": ["{{baseUrl}}"], "path": ["print-jobs"] }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 401 without a token', function () {",
+              "    pm.response.to.have.status(401);",
               "});"
             ]
           }
