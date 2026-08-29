@@ -27,6 +27,10 @@ class PrintJobApiTest extends TestCase
     {
         $this->getJson('/api/v1/print-jobs')->assertUnauthorized();
         $this->postJson('/api/v1/print-jobs', [])->assertUnauthorized();
+        $this->getJson('/api/v1/print-jobs/not-found')->assertUnauthorized();
+        $this->putJson('/api/v1/print-jobs/not-found', [])->assertUnauthorized();
+        $this->patchJson('/api/v1/print-jobs/not-found', [])->assertUnauthorized();
+        $this->deleteJson('/api/v1/print-jobs/not-found')->assertUnauthorized();
     }
 
     public function test_it_creates_and_shows_a_print_job(): void

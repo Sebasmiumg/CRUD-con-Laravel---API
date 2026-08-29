@@ -1,9 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Database\Seeders;
 
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rules\Password;
 
 class UserSeeder extends Seeder
 {
@@ -12,11 +16,23 @@ class UserSeeder extends Seeder
      */
     public function run(): void
     {
+        $credentials = Validator::validate(config('printflow.admin'), [
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email:rfc', 'max:255'],
+            'password' => [
+                'required',
+                'string',
+                Password::min(12)->mixedCase()->letters()->numbers()->symbols(),
+            ],
+        ], [
+            'password.required' => 'ADMIN_PASSWORD must be configured before seeding the admin user.',
+        ]);
+
         User::query()->updateOrCreate(
-            ['email' => env('ADMIN_EMAIL', 'admin@printflow.test')],
+            ['email' => $credentials['email']],
             [
-                'name' => env('ADMIN_NAME', 'PrintFlow Admin'),
-                'password' => env('ADMIN_PASSWORD', 'password'),
+                'name' => $credentials['name'],
+                'password' => $credentials['password'],
             ],
         );
     }
