@@ -30,5 +30,6 @@ class AppServiceProvider extends ServiceProvider
         Passport::useAuthCodeModel(AuthCode::class);
         Passport::useRefreshTokenModel(RefreshToken::class);
         Passport::useDeviceCodeModel(DeviceCode::class);
+        Passport::enablePasswordGrant();
     }
 }
