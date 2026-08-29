@@ -4,25 +4,34 @@ API REST académica para administrar trabajos de impresión 3D, desarrollada con
 
 ## Requisitos
 
-- PHP 8.3 o superior con la extensión `mongodb`
+- PHP 8.3 o superior con las extensiones `mongodb` y `pdo_mysql`
 - Composer 2
-- MongoDB Server
+- MongoDB Server (datos de trabajos de impresión)
+- MySQL Server (usuarios y tablas `oauth_*` de Laravel Passport)
 
 ## Instalación
+
+Crea la base de datos y el usuario de MySQL dedicados a Passport (una sola vez):
+
+```sql
+CREATE DATABASE printflow_auth CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE printflow_auth_testing CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'printflow_app'@'localhost' IDENTIFIED BY 'tu-password';
+GRANT ALL PRIVILEGES ON printflow_auth.* TO 'printflow_app'@'localhost';
+GRANT ALL PRIVILEGES ON printflow_auth_testing.* TO 'printflow_app'@'localhost';
+```
+
+Configura `DB_MYSQL_HOST`, `DB_MYSQL_PORT`, `DB_MYSQL_DATABASE`, `DB_MYSQL_USERNAME`
+y `DB_MYSQL_PASSWORD` en `.env` con esas credenciales, y define una contraseña
+robusta en `ADMIN_PASSWORD` (mínimo 12 caracteres, con mayúsculas, minúsculas,
+números y símbolos) antes de continuar.
 
 ```bash
 composer run setup
 php artisan passport:keys
+php artisan db:seed --class=UserSeeder
 php artisan passport:client --password --name="PrintFlow Password Grant"
 php artisan serve
-```
-
-Antes de crear el usuario administrador, define una contraseña robusta en
-`ADMIN_PASSWORD` (mínimo 12 caracteres, con mayúsculas, minúsculas, números y
-símbolos) y ejecuta:
-
-```bash
-php artisan db:seed --class=UserSeeder
 ```
 
 Guarda el ID y el secreto mostrados por `passport:client`; el secreto sólo se
@@ -34,6 +43,11 @@ La configuración local predeterminada usa:
 DB_CONNECTION=mongodb
 DB_URI=mongodb://127.0.0.1:27017
 DB_DATABASE=printflow
+
+DB_MYSQL_HOST=127.0.0.1
+DB_MYSQL_PORT=3306
+DB_MYSQL_DATABASE=printflow_auth
+DB_MYSQL_USERNAME=printflow_app
 ```
 
 ## Endpoints
