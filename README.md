@@ -111,6 +111,28 @@ curl -X POST http://127.0.0.1:8000/api/v1/print-jobs \
 
 Al cambiar el estado a `printing` o `completed`, la API registra automáticamente `started_at` o `completed_at`.
 
+## Postman
+
+La colección en `postman/` ya está reconfigurada para Passport:
+
+1. Importa `PrintFlow-API.postman_collection.json` y el entorno
+   `PrintFlow-Local.postman_environment.json`.
+2. En el entorno, completa `clientId`, `clientSecret` (los que te dio
+   `passport:client`) y `adminPassword` (tu `ADMIN_PASSWORD`). Estos campos
+   quedan vacíos en el repositorio a propósito: nunca subas tus valores reales.
+3. Ejecuta primero **"Auth - Obtener Token (Password Grant)"**: guarda
+   `accessToken`/`refreshToken` en el entorno automáticamente. El resto de las
+   peticiones heredan `Authorization: Bearer {{accessToken}}` desde la
+   configuración de autenticación de la colección, así que no hay que tocar
+   cada request.
+4. Corre el resto de la colección (Create, List, Show, Update, Delete, Show
+   After Delete) con el Collection Runner; todas deben pasar sus tests. La
+   petición **"Print Jobs - Create Sin Token (401)"** confirma que sin
+   `Authorization` la API rechaza la llamada.
+
+Si el token expira (por defecto a los `PASSPORT_TOKEN_TTL` minutos), vuelve a
+correr la petición de "Auth" para renovarlo.
+
 ## Pruebas
 
 Las pruebas usan la base aislada `printflow_testing` y limpian la colección de trabajos antes y después de cada prueba.
