@@ -70,6 +70,12 @@ forma predeterminada; el valor puede ajustarse con `PASSPORT_TOKEN_TTL`. La API
 limita por defecto cada usuario o dirección IP a 60 solicitudes por minuto,
 configurable mediante `API_RATE_LIMIT`.
 
+El token también debe tener el *scope* adecuado: `print-jobs:read` para
+`index`/`show`, `print-jobs:write` para `store`/`update`/`destroy`. Si no se
+envía `scope` al pedir el token en `/oauth/token`, se otorgan ambos por
+defecto. Cada trabajo creado o modificado registra `created_by`/`updated_by`
+con el id del usuario autenticado.
+
 Para cargar ocho trabajos de demostración:
 
 ```bash
@@ -116,3 +122,39 @@ composer audit --locked
 ```
 
 La migración MongoDB crea la colección `print_jobs` y sus índices para estado, material, prioridad y fecha límite.
+
+## Seguridad y operación
+
+**Rotación de credenciales.** El `ADMIN_PASSWORD` y el `client_secret` de
+Passport solo se muestran una vez y viven en `.env`/MySQL, nunca en el
+repositorio. Si un secreto se comparte por error (chat, captura de pantalla,
+etc.), revócalo de inmediato:
+
+```bash
+php artisan tinker --execute="App\Models\Passport\Client::where('name', 'PrintFlow Password Grant')->delete();"
+php artisan passport:client --password --name="PrintFlow Password Grant"
+```
+
+y actualiza `ADMIN_PASSWORD` en `.env` seguido de `php artisan db:seed --class=UserSeeder`.
+
+**Password grant vs. Authorization Code + PKCE.** Esta API usa el grant type
+`password` de OAuth2: el cliente envía usuario y contraseña directamente a
+`/oauth/token`. Es razonable aquí porque el único cliente es de primera parte
+y de confianza (Postman, `curl`, u otro backend nuestro). Si en el futuro un
+frontend web o móvil de terceros necesita autenticarse, ese flujo no es
+recomendable (expone la contraseña al cliente y está deprecado en OAuth 2.1);
+en ese caso conviene migrar ese cliente a Authorization Code + PKCE, que
+Passport soporta sin quitar el cliente `password` existente.
+
+**Dos motores de base de datos.** MongoDB guarda los trabajos de impresión y
+MySQL guarda usuarios y tablas `oauth_*` de Passport, porque Passport
+necesita un esquema relacional. Esto implica mantener y respaldar dos
+sistemas en producción:
+
+```bash
+mongodump --uri="$DB_URI" --db="$DB_DATABASE" --out=backup/mongo
+mysqldump -u "$DB_MYSQL_USERNAME" -p "$DB_MYSQL_DATABASE" > backup/mysql/printflow_auth.sql
+```
+
+Si el proyecto crece y ya no depende de Passport en su forma actual, vale la
+pena reevaluar si conviene consolidar en un solo motor.
